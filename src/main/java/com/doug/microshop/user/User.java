@@ -37,6 +37,18 @@ public class User {
         this.email = email.trim();
     }
 
+    public void update(String name, String email) {
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException("O nome não pode ser vazio");
+        }
+        if (email == null || email.isBlank()) {
+            throw new IllegalArgumentException("O e-mail não pode ser vazio");
+        }
+
+        this.name = name.trim();
+        this.email = email.trim();
+    }
+
     public Long getId() {
         return id;
     }

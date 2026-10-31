@@ -70,4 +70,56 @@ public class UserServiceTest {
         Assertions.assertEquals(expected, service.findAll());
         Mockito.verify(repository).findAll();
     }
+
+    @Test
+    void updatesExistingUser(){
+        User user = new User("Ana Silva", "ana@example.com");
+        Mockito.when(repository.findById(1L)).thenReturn(Optional.of(user));
+        Mockito.when(repository.save(user)).thenReturn(user);
+
+        UserService service = new UserService(repository);
+
+        User updated = service.update(1L, "Ana Souza", "ana.souza@example.com")
+                .orElseThrow();
+
+        Assertions.assertEquals("Ana Souza", updated.getName());
+        Assertions.assertEquals("ana.souza@example.com", updated.getEmail());
+        Mockito.verify(repository).save(user);
+
+    }
+
+    @Test
+    void doesNotSaveWhenUserDoesNotExist() {
+        Mockito.when(repository.findById(99L)).thenReturn(Optional.empty());
+
+        UserService service = new UserService(repository);
+
+        Assertions.assertTrue(
+                service.update(99L, "Ana", "ana@example.com").isEmpty());
+
+        Mockito.verify(repository, Mockito.never()).save(Mockito.any(User.class));
+    }
+
+    @Test
+    void deletesExistingUser(){
+        User user = new User("Ana Silva", "ana@example.com");
+        Mockito.when(repository.findById(1L)).thenReturn(Optional.of(user));
+
+        UserService service = new UserService(repository);
+
+        Assertions.assertTrue(service.delete(1L));
+        Mockito.verify(repository).delete(user);
+    }
+
+    @Test
+    void doesNotDeleteWhenUserDoesNotExist(){
+        Mockito.when(repository.findById(99L)).thenReturn(Optional.empty());
+
+        UserService service = new UserService(repository);
+
+        Assertions.assertFalse(service.delete(99L));
+
+        Mockito.verify(repository, Mockito.never()).delete(Mockito.any(User.class));
+
+    }
 }

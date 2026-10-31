@@ -25,4 +25,20 @@ public class UserService {
     public List<User> findAll() {
         return userRepository.findAll();
     }
+
+    public Optional<User> update(Long id, String name, String email) {
+        return userRepository.findById(id).map(user -> {
+            user.update(name, email);
+            return userRepository.save(user);
+        });
+    }
+
+    public boolean delete(Long id) {
+        return userRepository.findById(id)
+                .map(user -> {
+                    userRepository.delete(user);
+                    return true;
+                })
+                .orElse(false);
+    }
 }
