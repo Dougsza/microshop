@@ -1,9 +1,10 @@
 package com.doug.microshop.user;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,6 +45,7 @@ public class UserControllerTest {
     @WithMockUser
     void createUser() throws Exception{
         mockMvc.perform(post("/api/users")
+                        .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
                         """
@@ -57,6 +59,86 @@ public class UserControllerTest {
                 .andExpect(jsonPath("$.id").isNumber())
                 .andExpect(jsonPath("$.name").value("Ana Silva"))
                 .andExpect(jsonPath("$.email").value("ana@example.com"));
+
+    }
+
+    @Test
+    @WithMockUser
+    void getsUserById() throws Exception
+    {
+        User user = userRepository.save(
+                new User("Ana Silva", "ana@example.com"));
+
+        mockMvc.perform(get("/api/users/" + user.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Ana Silva"))
+                .andExpect(jsonPath("$.email").value("ana@example.com"));
+
+    }
+
+    @Test
+    @WithMockUser
+    void returnsNotFoundUser() throws Exception{
+        mockMvc.perform(get("/api/users/-999"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @WithMockUser
+    void updatesUser() throws Exception{
+        User user = userRepository.save(
+                new User("Ana Silva", "ana@example.com"));
+
+        mockMvc.perform(put("/api/users/" + user.getId())
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "name": "Ana Souza",
+                                    "email": "ana.souza@example.com"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(user.getId()))
+                .andExpect(jsonPath("$.name").value(user.getName()))
+                .andExpect(jsonPath("$.email").value(user.getEmail()));
+
+    }
+
+    @Test
+    @WithMockUser
+    void returnsNotFoundWhenUpdatingUnknownUser() throws Exception{
+        mockMvc.perform(put("/api/users/-999")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {
+                            "name": "Ana Souza",
+                            "email": "ana.souza@example.com"
+                        }
+                        """))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @WithMockUser
+    void deleteUser() throws Exception{
+        User user = userRepository.save(
+                new User("Ana Silva", "ana@example.com"));
+
+        mockMvc.perform(delete("/api/users/" + user.getId())
+                .with(csrf()))
+                .andExpect(status().isNoContent());
+
+        Assertions.assertFalse(userRepository.existsById(user.getId()));
+    }
+
+    @Test
+    @WithMockUser
+    void returnsNotFoundWhenDeletingUnknownUser() throws Exception{
+        mockMvc.perform(delete("/api/users/-999")
+                .with(csrf()))
+                .andExpect(status().isNotFound());
 
     }
 
