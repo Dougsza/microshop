@@ -100,8 +100,8 @@ public class UserControllerTest {
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(user.getId()))
-                .andExpect(jsonPath("$.name").value(user.getName()))
-                .andExpect(jsonPath("$.email").value(user.getEmail()));
+                .andExpect(jsonPath("$.name").value("Ana Souza"))
+                .andExpect(jsonPath("$.email").value("ana.souza@example.com"));
 
     }
 
@@ -140,6 +140,20 @@ public class UserControllerTest {
                 .with(csrf()))
                 .andExpect(status().isNotFound());
 
+    }
+
+    @Test
+    @WithMockUser
+    void rejectsInvalidUserData() throws Exception {
+        mockMvc.perform(post("/api/users")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {
+                                "name":" ","email":"email-invalido"
+                            }
+                            """))
+                .andExpect(status().isBadRequest());
     }
 
 }
