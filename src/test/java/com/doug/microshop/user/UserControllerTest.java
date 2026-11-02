@@ -15,8 +15,12 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 
-@SpringBootTest
+@SpringBootTest(properties = {
+        "USER_SERVICE_USERNAME=test-admin",
+        "USER_SERVICE_PASSWORD=test-password"
+})
 @AutoConfigureMockMvc
 public class UserControllerTest {
 
@@ -173,6 +177,72 @@ public class UserControllerTest {
                         }
                         """))
                 .andExpect(status().isConflict());
+    }
+
+    @Test
+    @WithMockUser
+    void rejectsEmailAlreadyUsedByAnotherUserWhenUpdating() throws Exception{
+        User ana = userRepository.save(new User("Ana Silva", "ana@example.com"));
+        userRepository.save(new User("Bruno", "bruno@example.com"));
+
+        mockMvc.perform(put("/api/users/" + ana.getId())
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {
+                            "name": "ana",
+                            "email": "BRUNO@example.com"
+                        }
+                        """))
+                .andExpect(status().isConflict());
+
+    }
+
+    @Test
+    @WithMockUser
+    void allowUserToKeepOwnEmailWhenUpdating() throws Exception{
+        User ana = userRepository.save(new User("Ana Silva", "ana@example.com"));
+
+        mockMvc.perform(put("/api/users/" + ana.getId())
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {
+                            "name": "Ana Souza",
+                            "email": "ANA@EXAMPLE.COM"
+                        }
+                        """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("ana@example.com"));
+    }
+
+    @Test
+    @WithMockUser
+    void rejectsNameLongerThan120Characters() throws Exception {
+        String name = "A".repeat(121);
+        String body = """
+            {"name":"%s","email":"ana@example.com"}
+            """.formatted(name);
+
+        mockMvc.perform(post("/api/users")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest());
+    }
+
+
+    @Test
+    void rejectsUnauthenticatedRequest() throws Exception {
+        mockMvc.perform(get("/api/users"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void acceptsValidBasicCredentials() throws Exception {
+        mockMvc.perform(get("/api/users")
+                        .with(httpBasic("test-admin", "test-password")))
+                .andExpect(status().isOk());
     }
 
 }

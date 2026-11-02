@@ -48,7 +48,7 @@ public class User {
         }
 
         this.name = name.trim();
-        this.email = email.trim();
+        this.email = email.trim().toLowerCase(Locale.ROOT);
     }
 
     public Long getId() {
