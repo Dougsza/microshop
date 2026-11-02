@@ -2,6 +2,7 @@ package com.doug.microshop.user;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import com.doug.microshop.user.domain.User;
 import org.junit.jupiter.api.Test;
 
 public class UsersTests {

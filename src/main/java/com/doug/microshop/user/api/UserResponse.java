@@ -1,4 +1,6 @@
-package com.doug.microshop.user;
+package com.doug.microshop.user.api;
+
+import com.doug.microshop.user.domain.User;
 
 public record UserResponse(
         Long id,

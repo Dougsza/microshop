@@ -1,8 +1,10 @@
-package com.doug.microshop.user;
+package com.doug.microshop.user.api;
 
 import java.net.URI;
 import java.util.List;
 
+import com.doug.microshop.user.application.UserService;
+import com.doug.microshop.user.domain.User;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;

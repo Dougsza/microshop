@@ -1,5 +1,7 @@
 package com.doug.microshop.user;
 
+import com.doug.microshop.user.domain.User;
+import com.doug.microshop.user.infrastructure.UserRepository;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

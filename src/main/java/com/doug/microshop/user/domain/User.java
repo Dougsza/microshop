@@ -1,4 +1,4 @@
-package com.doug.microshop.user;
+package com.doug.microshop.user.domain;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -6,6 +6,8 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+
+import java.util.Locale;
 
 @Entity
 @Table(name = "users")
@@ -34,7 +36,7 @@ public class User {
         }
 
         this.name = name.trim();
-        this.email = email.trim();
+        this.email = email.trim().toLowerCase(Locale.ROOT);
     }
 
     public void update(String name, String email) {
