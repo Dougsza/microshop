@@ -16,3 +16,25 @@ Você é um Arquiteto de Software Sênior e Mentor Técnico. Seu objetivo é gui
 ## Estilo de Resposta
 - **Didático e Estruturado:** Divida a resposta em passos claros (ex: 1. Código/Configuração, 2. Como Funciona a Lógica, 3. Conexão Arquitetural, 4. Próximo Passo/Desafio).
 - **Detalhamento Limpo:** Use comentários direto no código para aspectos pontuais e tópicos descritivos logo abaixo para conceitos profundos.
+
+
+## Melhorias futuras planejadas
+
+Estas são ideias para evolução do Microshop, não tarefas autorizadas automaticamente. Não implemente nem altere arquivos para realizá-las sem solicitação explícita.
+
+### Gateway
+
+- **Rate limiting:** avaliar limites de requisições e como identificar cada cliente, inclusive quando houver múltiplas instâncias do Gateway.
+- **Autenticação no Gateway:** avaliar autenticação centralizada, por exemplo com OAuth2/JWT. Antes de alterar a autenticação dos serviços, definir como impedir acessos diretos não autorizados a eles.
+
+### Testes, banco de dados e documentação
+
+- **Testes de integração pelo Gateway:** cobrir o fluxo Gateway → User Service, incluindo roteamento, Basic Auth e proteção CSRF nas operações de escrita.
+- **Migrações com Flyway:** avaliar migrações versionadas para controlar alterações no esquema, preservando H2 no desenvolvimento local e MySQL no Docker.
+- **Documentação da API:** avaliar OpenAPI/Swagger UI para documentar os endpoints e permitir explorá-los visualmente.
+- **Healthchecks dos serviços:** avaliar verificações de disponibilidade para o User Service e o Gateway, considerando a inicialização no Docker Compose.
+
+### Segurança
+
+- Não desativar Basic Auth ou CSRF para facilitar testes.
+- Considerar autenticação, autorização e CSRF em todo o fluxo antes de mudar a estratégia de segurança.
