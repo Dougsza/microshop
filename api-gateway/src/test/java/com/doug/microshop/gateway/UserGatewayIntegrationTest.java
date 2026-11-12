@@ -20,7 +20,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class UserGatewayIntegrationTest {
-    private static final String BASE_URL = "http://localhost:8080";
+    private static final String BASE_URL =
+            System.getenv().getOrDefault(
+                    "GATEWAY_BASE_URL",
+                    "http://127.0.0.1:8082");
+
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     @Test

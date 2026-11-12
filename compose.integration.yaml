@@ -1,0 +1,43 @@
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:?Defina MYSQL_DATABASE pelo script de teste}
+      MYSQL_USER: ${MYSQL_USER:?Defina MYSQL_USER pelo script de teste}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Defina MYSQL_PASSWORD pelo script de teste}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Defina MYSQL_ROOT_PASSWORD pelo script de teste}
+    volumes:
+      - integration_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: [ "CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$${MYSQL_ROOT_PASSWORD}\" --silent" ]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+  user-service:
+    build:
+      context: ./user-service
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE:?Defina MYSQL_DATABASE pelo script de teste}
+      SPRING_DATASOURCE_USERNAME: ${MYSQL_USER:?Defina MYSQL_USER pelo script de teste}
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD:?Defina MYSQL_PASSWORD pelo script de teste}
+      USER_SERVICE_USERNAME: ${USER_SERVICE_USERNAME:?Defina USER_SERVICE_USERNAME pelo script de teste}
+      USER_SERVICE_PASSWORD: ${USER_SERVICE_PASSWORD:?Defina USER_SERVICE_PASSWORD pelo script de teste}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    expose:
+      - "8081"
+  api-gateway:
+    build:
+      context: ./api-gateway
+    environment:
+      USER_SERVICE_URL: http://user-service:8081
+    depends_on:
+      - user-service
+    ports:
+      - 127.0.0.1:8082:8080
+
+volumes:
+  integration_mysql_data:
