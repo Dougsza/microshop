@@ -9,12 +9,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest(properties = {
         "USER_SERVICE_USERNAME=test-admin",
         "USER_SERVICE_PASSWORD=test-password"
 })
+@ActiveProfiles("test")
 @AutoConfigureMockMvc
 class CsrfControllerTest {
 
