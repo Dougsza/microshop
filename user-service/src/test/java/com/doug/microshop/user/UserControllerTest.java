@@ -247,4 +247,107 @@ public class UserControllerTest {
                 .andExpect(status().isOk());
     }
 
+    @Test
+    @WithMockUser
+    void rejectsBlankNameOnCreation() throws Exception {
+        mockMvc.perform(post("/api/users")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "name": " ",
+                                    "email": "ana@example.com"
+                                }
+                                """))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @WithMockUser
+    void rejectsBlankEmailOnCreation() throws Exception {
+        mockMvc.perform(post("/api/users")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "name": "Ana Silva",
+                                    "email": " "
+                                }
+                                """))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @WithMockUser
+    void rejectsMalformedEmailOnCreation() throws Exception {
+        mockMvc.perform(post("/api/users")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "name": "Ana Silva",
+                                    "email": "email-invalido"
+                                }
+                                """))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @WithMockUser
+    void rejectsInvalidEmailWhenUpdating() throws Exception {
+        User user = userRepository.save(
+                new User("Ana Silva", "ana@example.com"));
+
+        mockMvc.perform(put("/api/users/" + user.getId())
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                    "name": "Ana Souza",
+                                    "email": "email-invalido"
+                                }
+                                """))
+                .andExpect(status().isBadRequest());
+
+        User unchanged = userRepository.findById(user.getId()).orElseThrow();
+        Assertions.assertEquals("ana@example.com", unchanged.getEmail());
+    }
+
+    @Test
+    @WithMockUser
+    void acceptsNameAtMaximumLength() throws Exception {
+        String name = "A".repeat(120);
+        String body = """
+                {"name":"%s","email":"ana@example.com"}
+                """.formatted(name);
+
+        mockMvc.perform(post("/api/users")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.name").value(name));
+    }
+
+    @Test
+    @WithMockUser
+    void rejectsEmailLongerThan300Characters() throws Exception {
+        String domain = "a".repeat(63) + "."
+                + "b".repeat(63) + "."
+                + "c".repeat(63) + "."
+                + "d".repeat(44);
+        String email = "u".repeat(64) + "@" + domain;
+        String body = """
+                {"name":"Ana Silva","email":"%s"}
+                """.formatted(email);
+
+        Assertions.assertEquals(301, email.length());
+
+        mockMvc.perform(post("/api/users")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest());
+    }
+
 }

@@ -3,6 +3,7 @@ package com.doug.microshop.user;
 
 import com.doug.microshop.user.application.UserService;
 import com.doug.microshop.user.domain.User;
+import com.doug.microshop.user.domain.exception.EmailAlreadyExistsException;
 import com.doug.microshop.user.infrastructure.UserRepository;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -125,4 +126,92 @@ public class UserServiceTest {
         Mockito.verify(repository, Mockito.never()).delete(Mockito.any(User.class));
 
     }
+
+    @Test
+    void normalizesEmailBeforeCheckingAndSaving(){
+        Mockito.when(repository.existsByEmailIgnoreCase("ana@example.com"))
+                .thenReturn(false);
+        Mockito.when(repository.save(Mockito.any(User.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        UserService service = new UserService(repository);
+        User result = service.create("Ana", "  ANA@EXAMPLE.COM  ");
+
+        Assertions.assertEquals("ana@example.com", result.getEmail());
+        Mockito.verify(repository)
+                .existsByEmailIgnoreCase("ana@example.com");
+
+        ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
+        Mockito.verify(repository).save(captor.capture());
+        Assertions.assertEquals("ana@example.com", captor.getValue().getEmail());
+    }
+
+    @Test
+    void normalizesEmailBeforeCheckingAndSavingWhenUpdating() {
+        User user = new User("Ana Silva", "ana@example.com");
+
+        Mockito.when(repository.findById(1L))
+                .thenReturn(Optional.of(user));
+        Mockito.when(repository.existsByEmailIgnoreCaseAndIdNot(
+                        "ana.souza@example.com", 1L))
+                .thenReturn(false);
+        Mockito.when(repository.save(Mockito.any(User.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        UserService service = new UserService(repository);
+
+        User updated = service.update(
+                        1L, "Ana Souza", "  ANA.SOUZA@EXAMPLE.COM  ")
+                .orElseThrow();
+
+        Assertions.assertEquals("ana.souza@example.com", updated.getEmail());
+
+        Mockito.verify(repository).existsByEmailIgnoreCaseAndIdNot(
+                "ana.souza@example.com", 1L);
+
+        ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
+        Mockito.verify(repository).save(captor.capture());
+        Assertions.assertEquals(
+                "ana.souza@example.com", captor.getValue().getEmail());
+    }
+
+    @Test
+    void rejectsUpdateWhenEmailBelongsToAnotherUser() {
+        User ana = new User("Ana Silva", "ana@example.com");
+
+        Mockito.when(repository.findById(1L))
+                .thenReturn(Optional.of(ana));
+        Mockito.when(repository.existsByEmailIgnoreCaseAndIdNot(
+                        "rodrigo@example.com", 1L))
+                .thenReturn(true);
+
+        UserService service = new UserService(repository);
+
+        Assertions.assertThrows(
+                EmailAlreadyExistsException.class,
+                () -> service.update(1L, "Ana Souza", "RODRIGO@example.com"));
+
+        Assertions.assertEquals("Ana Silva", ana.getName());
+        Assertions.assertEquals("ana@example.com", ana.getEmail());
+        Mockito.verify(repository, Mockito.never())
+                .save(Mockito.any(User.class));
+    }
+
+    @Test
+    void rejectsCreationWhenEmailAlreadyExists() {
+        Mockito.when(repository.existsByEmailIgnoreCase("ana@example.com"))
+                .thenReturn(true);
+
+        UserService service = new UserService(repository);
+
+        Assertions.assertThrows(
+                EmailAlreadyExistsException.class,
+                () -> service.create("Outra Ana", "ANA@example.com"));
+
+        Mockito.verify(repository)
+                .existsByEmailIgnoreCase("ana@example.com");
+        Mockito.verify(repository, Mockito.never())
+                .save(Mockito.any(User.class));
+    }
+
 }
