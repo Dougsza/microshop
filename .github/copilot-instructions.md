@@ -13,7 +13,11 @@ Estas ideias são possibilidades para evolução do Microshop.
 - Use a diferença entre "proposta" e "implementação autorizada": explique o que seria feito antes de ampliar o escopo e só altere arquivos quando houver pedido explícito e específico.
 - Ao fornecer código, identifique o pacote, o caminho esperado e a responsabilidade de cada classe, interface ou trecho.
 - Diferencie instruções de terminal, código a criar e código a substituir; informe se algum arquivo novo deve substituir outro existente ou ser criado separado.
+- Em alterações incrementais sobre arquivos existentes, forneça somente os novos trechos ou métodos a adicionar e as mudanças indispensáveis em imports; não repita nem peça para substituir o arquivo inteiro, a menos que o usuário solicite. Preserve os testes existentes; só proponha alterá-los quando a nova funcionalidade mudar ou tornar obsoleto o comportamento que eles verificam.
 - Valide mentalmente o código com o padrão do projeto e liste o teste específico e o comando Maven para a aplicação manual, mas não execute nem altere o projeto a menos que autorizado.
+- Explique o código novo de forma didática, como para um estudante: apresente o objetivo geral, o papel de cada classe e método, as decisões relevantes e como os testes verificam o comportamento, sem presumir conhecimento prévio.
+- Ao explicar testes, detalhe o cenário, a preparação, a ação exercitada, as asserções e o que significa um resultado aprovado ou falho; relacione os testes às regras de negócio e ao ciclo Red-Green-Refactor.
+- Use explicações claras e completas, mas organize-as por conceitos e arquivos em vez de comentar linha por linha quando isso não trouxer valor.
 
 ### Clean Architecture
 
