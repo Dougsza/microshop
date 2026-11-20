@@ -102,6 +102,97 @@ try {
     finally {
         Pop-Location
     }
+
+    if ($exitCode -eq 0) {
+        $session = New-Object Microsoft.PowerShell.Commands.WebRequestSession
+        $csrfResponse = Invoke-WebRequest `
+            -Uri "$($env:GATEWAY_BASE_URL)/api/csrf" `
+            -Method Get `
+            -Headers $headers `
+            -WebSession $session `
+            -UseBasicParsing `
+            -TimeoutSec 10
+        $csrf = $csrfResponse.Content | ConvertFrom-Json
+        $email = "persistence-$([Guid]::NewGuid().ToString('N'))@example.test"
+        $body = @{
+            name = "Integration persistence test"
+            email = $email
+        } | ConvertTo-Json
+
+        $createResponse = Invoke-WebRequest `
+            -Uri "$($env:GATEWAY_BASE_URL)/api/users" `
+            -Method Post `
+            -Headers @{
+                Authorization = $authHeader
+                $csrf.headerName = $csrf.token
+            } `
+            -ContentType "application/json" `
+            -Body $body `
+            -WebSession $session `
+            -UseBasicParsing `
+            -TimeoutSec 10
+        $createdUser = $createResponse.Content | ConvertFrom-Json
+        if ($createResponse.StatusCode -ne 201 -or `
+            $null -eq $createdUser.id -or `
+            [long]$createdUser.id -le 0) {
+            throw "Não foi possível criar o usuário para verificar persistência."
+        }
+
+        & docker compose @composeArgs down --remove-orphans
+        if ($LASTEXITCODE -ne 0) {
+            throw "Não foi possível parar a stack antes do teste de persistência."
+        }
+
+        & docker compose @composeArgs up --detach
+        if ($LASTEXITCODE -ne 0) {
+            throw "Não foi possível recriar a stack para o teste de persistência."
+        }
+
+        $deadline = [DateTime]::UtcNow.AddSeconds(90)
+        $gatewayReady = $false
+        $lastReadinessError = "nenhuma resposta HTTP 200 recebida"
+
+        while ([DateTime]::UtcNow -lt $deadline) {
+            try {
+                $response = Invoke-WebRequest `
+                    -Uri "$($env:GATEWAY_BASE_URL)/api/csrf" `
+                    -Method Get `
+                    -Headers $headers `
+                    -UseBasicParsing `
+                    -TimeoutSec 3
+
+                if ($response.StatusCode -eq 200) {
+                    $gatewayReady = $true
+                    break
+                }
+
+                $lastReadinessError = "resposta HTTP $($response.StatusCode)"
+            }
+            catch {
+                $lastReadinessError = $_.Exception.Message
+            }
+
+            Start-Sleep -Seconds 2
+        }
+
+        if (-not $gatewayReady) {
+            throw "Gateway/User Service não ficou pronto após recriar a stack. Último erro: $lastReadinessError"
+        }
+
+        $persistedResponse = Invoke-WebRequest `
+            -Uri "$($env:GATEWAY_BASE_URL)/api/users/$($createdUser.id)" `
+            -Method Get `
+            -Headers $headers `
+            -UseBasicParsing `
+            -TimeoutSec 10
+        $persistedUser = $persistedResponse.Content | ConvertFrom-Json
+
+        if ($persistedResponse.StatusCode -ne 200 -or $persistedUser.email -ne $email) {
+            throw "O usuário de teste não foi encontrado no banco após recriar a stack."
+        }
+
+        Write-Host "Persistence confirmed: the user remained available after recreating the containers."
+    }
 }
 catch {
     Write-Error -Message $_.Exception.Message -ErrorAction Continue

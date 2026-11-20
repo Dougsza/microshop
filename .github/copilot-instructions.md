@@ -1,6 +1,35 @@
 ## Melhorias futuras planejadas
 
-Estas ideias são possibilidades para evolução do Microshop, não tarefas autorizadas automaticamente. Não implemente nem altere arquivos para realizá-las sem solicitação explícita. Ao trabalhar em uma delas, explique o escopo e preserve as decisões de segurança existentes.
+Estas ideias são possibilidades para evolução do Microshop.
+
+## Diretrizes de arquitetura e desenvolvimento
+
+### Colaboração e alteração de arquivos
+
+- Não altere arquivos da aplicação sem autorização explícita do usuário para a tarefa atual.
+- Mesmo após o usuário autorizar uma implementação, mantenha o mesmo padrão para soluções propostas: envie o código completo ou os trechos necessários e explique detalhadamente o que eles fazem e em quais arquivos o usuário deve colocá-los.
+- Mostre os próximos passos que o usuário pode executar manualmente para aplicar e verificar a mudança.
+- Não automatize criação, edição, remoção ou formatação de arquivos do projeto quando o usuário tiver solicitado implementação manual.
+- Use a diferença entre "proposta" e "implementação autorizada": explique o que seria feito antes de ampliar o escopo e só altere arquivos quando houver pedido explícito e específico.
+- Ao fornecer código, identifique o pacote, o caminho esperado e a responsabilidade de cada classe, interface ou trecho.
+- Diferencie instruções de terminal, código a criar e código a substituir; informe se algum arquivo novo deve substituir outro existente ou ser criado separado.
+- Valide mentalmente o código com o padrão do projeto e liste o teste específico e o comando Maven para a aplicação manual, mas não execute nem altere o projeto a menos que autorizado.
+
+### Clean Architecture
+
+- Preserve a separação entre domínio, aplicação, adaptadores de entrada (como controllers) e infraestrutura (como repositórios e integrações externas), seguindo a estrutura existente do serviço.
+- Mantenha as dependências apontando para dentro: domínio e casos de uso não devem depender de Spring, HTTP, banco de dados ou detalhes de infraestrutura.
+- Coloque regras de negócio no domínio ou nos casos de uso; mantenha controllers focados em traduzir requisições e respostas e a infraestrutura focada em detalhes técnicos.
+- Use portas e interfaces nos limites quando isso ajudar a manter o núcleo independente. Evite abstrações sem necessidade e não introduza mudanças arquiteturais amplas sem solicitação.
+- Faça testes de unidade para regras de domínio e casos de uso sem infraestrutura; use testes de integração para verificar adaptadores e integrações reais nos limites apropriados.
+
+### TDD
+
+- Para mudanças de comportamento, siga o ciclo Red-Green-Refactor: escreva primeiro um teste que descreva o comportamento esperado e falhe; implemente a menor mudança que o faça passar; depois refatore sem alterar o comportamento.
+- Execute primeiro o teste mais específico da mudança e, quando aplicável, a suíte relevante para verificar regressões.
+- Mantenha cada teste focado em um comportamento observável, com preparação e limpeza explícitas. Evite dependência de ordem entre testes e dados compartilhados.
+- Em testes de integração, use ambientes e credenciais isolados; não desative autenticação, autorização ou CSRF para facilitar a execução.
+- Não altere arquivos nem amplie o escopo além do solicitado. Quando uma decisão de comportamento ou arquitetura não estiver clara, peça confirmação antes de implementá-la.
 
 ### Qualidade e testes
 
