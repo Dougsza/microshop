@@ -1,0 +1,52 @@
+package com.doug.microshop.product.infrastructure.persistence;
+
+import java.util.List;
+
+import com.doug.microshop.product.application.port.out.ProductRepository;
+import com.doug.microshop.product.domain.Product;
+import org.springframework.stereotype.Repository;
+
+@Repository
+public class JpaProductRepositoryAdapter implements ProductRepository {
+
+    private final SpringDataProductRepository springDataProductRepository;
+
+    public JpaProductRepositoryAdapter(
+            SpringDataProductRepository springDataProductRepository
+    ) {
+        this.springDataProductRepository = springDataProductRepository;
+    }
+
+    @Override
+    public Product save(Product product) {
+        ProductEntity entity = new ProductEntity(
+                product.getName(),
+                product.getDescription(),
+                product.getPrice(),
+                product.getCategory(),
+                product.getQuantityAvailable()
+        );
+
+        ProductEntity savedEntity = springDataProductRepository.save(entity);
+
+        return toDomain(savedEntity);
+    }
+
+    @Override
+    public List<Product> findAll() {
+        return springDataProductRepository.findAll()
+                .stream()
+                .map(this::toDomain)
+                .toList();
+    }
+
+    private Product toDomain(ProductEntity entity) {
+        return new Product(
+                entity.getName(),
+                entity.getDescription(),
+                entity.getPrice(),
+                entity.getCategory(),
+                entity.getQuantityAvailable()
+        );
+    }
+}
