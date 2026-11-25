@@ -2,6 +2,11 @@
 
 Estas ideias são possibilidades para evolução do Microshop.
 
+## Leitura Automática de Contexto (HANDOFF.md)
+- Ao iniciar qualquer nova conversa ou quando o usuário pedir para continuar o trabalho, leia obrigatoriamente o arquivo `HANDOFF.md` na raiz do projeto antes de responder ou propor mudanças.
+- Baseie o ponto de partida, o escopo e o próximo passo técnico no que estiver registrado em `HANDOFF.md`.
+- Quando o usuário pedir para atualizar o handoff ou encerrar a sessão, atualize `HANDOFF.md` com o status atual, pendências e próximo passo.
+
 ## Diretrizes de arquitetura e desenvolvimento
 
 ### Colaboração e alteração de arquivos
