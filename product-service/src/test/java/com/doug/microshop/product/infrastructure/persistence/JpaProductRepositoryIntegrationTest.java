@@ -52,4 +52,27 @@ class JpaProductRepositoryIntegrationTest {
         );
 
     }
+
+    @Test
+    void saveReturnsProductWithGeneratedId() {
+        Product product = new Product(
+                "Notebook",
+                "Notebook para trabalho",
+                new BigDecimal("3500.00"),
+                "Informática",
+                10
+        );
+
+        Product savedProduct = productRepository.save(product);
+        Product listedProduct = productRepository.findAll().getFirst();
+
+        Assertions.assertAll(
+                () -> Assertions.assertNotNull(savedProduct.getId()),
+                () -> Assertions.assertTrue(savedProduct.getId() > 0),
+                () -> Assertions.assertEquals(
+                        savedProduct.getId(),
+                        listedProduct.getId()
+                )
+        );
+    }
 }

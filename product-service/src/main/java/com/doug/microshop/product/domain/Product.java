@@ -8,8 +8,20 @@ public class Product {
     private final BigDecimal price;
     private final String category;
     private final int quantityAvailable;
+    private final Long id;
 
     public Product(
+            String name,
+            String description,
+            BigDecimal price,
+            String category,
+            int quantityAvailable
+    ) {
+        this(null, name, description, price, category, quantityAvailable);
+    }
+
+    public Product(
+            Long id,
             String name,
             String description,
             BigDecimal price,
@@ -34,6 +46,7 @@ public class Product {
             );
         }
 
+        this.id = id;
         this.name = name.trim();
         this.description = description == null || description.isBlank()
                 ? null
@@ -62,4 +75,6 @@ public class Product {
     public int getQuantityAvailable() {
         return quantityAvailable;
     }
+
+    public Long getId() { return id; }
 }

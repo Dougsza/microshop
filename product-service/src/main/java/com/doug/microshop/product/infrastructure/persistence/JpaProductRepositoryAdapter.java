@@ -1,6 +1,7 @@
 package com.doug.microshop.product.infrastructure.persistence;
 
 import java.util.List;
+import java.util.Optional;
 
 import com.doug.microshop.product.application.port.out.ProductRepository;
 import com.doug.microshop.product.domain.Product;
@@ -40,8 +41,15 @@ public class JpaProductRepositoryAdapter implements ProductRepository {
                 .toList();
     }
 
+    @Override
+    public Optional<Product> findById(Long id) {
+        return springDataProductRepository.findById(id)
+                .map(this::toDomain);
+    }
+
     private Product toDomain(ProductEntity entity) {
         return new Product(
+                entity.getId(),
                 entity.getName(),
                 entity.getDescription(),
                 entity.getPrice(),

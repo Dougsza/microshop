@@ -67,4 +67,8 @@ public class ProductEntity {
     public int getQuantityAvailable() {
         return quantityAvailable;
     }
+
+    public Long getId() {
+        return id;
+    }
 }
