@@ -3,6 +3,7 @@ package com.doug.microshop.product.infrastructure.persistence;
 import java.util.List;
 import java.util.Optional;
 
+import com.doug.microshop.product.application.exception.ProductNotFoundException;
 import com.doug.microshop.product.application.port.out.ProductRepository;
 import com.doug.microshop.product.domain.Product;
 import org.springframework.stereotype.Repository;
@@ -45,6 +46,28 @@ public class JpaProductRepositoryAdapter implements ProductRepository {
     public Optional<Product> findById(Long id) {
         return springDataProductRepository.findById(id)
                 .map(this::toDomain);
+    }
+
+    @Override
+    public Product update(Product product) {
+        ProductEntity entity = springDataProductRepository
+                .findById(product.getId())
+                .orElseThrow(() ->
+                        new ProductNotFoundException(product.getId())
+                );
+
+        // Atualizar os campos da entidade
+        entity.update(
+                product.getName(),
+                product.getDescription(),
+                product.getPrice(),
+                product.getCategory(),
+                product.getQuantityAvailable()
+        );
+
+        return toDomain(
+                springDataProductRepository.save(entity)
+        );
     }
 
     private Product toDomain(ProductEntity entity) {

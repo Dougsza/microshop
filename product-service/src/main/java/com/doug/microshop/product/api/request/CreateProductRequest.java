@@ -1,4 +1,4 @@
-package com.doug.microshop.product.api;
+package com.doug.microshop.product.api.request;
 
 import java.math.BigDecimal;
 

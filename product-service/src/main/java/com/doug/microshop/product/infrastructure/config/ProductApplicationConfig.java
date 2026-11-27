@@ -2,6 +2,7 @@ package com.doug.microshop.product.infrastructure.config;
 
 import com.doug.microshop.product.application.CreateProduct;
 import com.doug.microshop.product.application.ListProducts;
+import com.doug.microshop.product.application.UpdateProduct;
 import com.doug.microshop.product.application.port.out.ProductRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -17,5 +18,12 @@ public class ProductApplicationConfig {
     @Bean
     public ListProducts listProducts(ProductRepository productRepository) {
         return new ListProducts(productRepository);
+    }
+
+    @Bean
+    public UpdateProduct updateProduct(
+            ProductRepository productRepository
+    ) {
+        return new UpdateProduct(productRepository);
     }
 }

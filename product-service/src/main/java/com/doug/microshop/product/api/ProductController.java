@@ -1,17 +1,18 @@
 package com.doug.microshop.product.api;
 
+import com.doug.microshop.product.api.request.CreateProductRequest;
+import com.doug.microshop.product.api.request.UpdateProductRequest;
+import com.doug.microshop.product.api.response.ProductResponse;
 import com.doug.microshop.product.application.CreateProduct;
 import com.doug.microshop.product.application.FindProductById;
 import com.doug.microshop.product.application.ListProducts;
+import com.doug.microshop.product.application.UpdateProduct;
 import com.doug.microshop.product.domain.Product;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
 import java.util.List;
 
 
@@ -22,15 +23,18 @@ public class ProductController {
     private final CreateProduct createProduct;
     private final ListProducts listProducts;
     private final FindProductById findProductById;
+    private final UpdateProduct updateProduct;
 
     public ProductController(
             CreateProduct createProduct,
             ListProducts listProducts,
-            FindProductById findProductById
+            FindProductById findProductById,
+            UpdateProduct updateProduct
     ) {
         this.createProduct = createProduct;
         this.listProducts = listProducts;
         this.findProductById = findProductById;
+        this.updateProduct = updateProduct;
     }
 
     @PostMapping
@@ -57,4 +61,31 @@ public class ProductController {
                 .map(ProductResponse::from)
                 .toList();
     }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<ProductResponse> findById(
+            @PathVariable Long id
+    ) {
+        Product product = findProductById.execute(id);
+
+        return ResponseEntity.ok(ProductResponse.from(product));
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<ProductResponse> update(
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateProductRequest request
+    ) {
+        Product product = updateProduct.execute(
+                id,
+                request.name(),
+                request.description(),
+                request.price(),
+                request.category(),
+                request.quantityAvailable()
+        );
+
+        return ResponseEntity.ok(ProductResponse.from(product));
+    }
+
 }

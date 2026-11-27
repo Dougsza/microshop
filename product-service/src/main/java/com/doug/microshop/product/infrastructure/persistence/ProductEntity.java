@@ -48,6 +48,20 @@ public class ProductEntity {
         this.quantityAvailable = quantityAvailable;
     }
 
+    public void update(
+            String name,
+            String description,
+            BigDecimal price,
+            String category,
+            int quantityAvailable
+    ) {
+        this.name = name;
+        this.description = description;
+        this.price = price;
+        this.category = category;
+        this.quantityAvailable = quantityAvailable;
+    }
+
     public String getName() {
         return name;
     }

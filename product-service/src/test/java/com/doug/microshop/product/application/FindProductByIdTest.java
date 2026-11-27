@@ -3,6 +3,7 @@ package com.doug.microshop.product.application;
 import java.math.BigDecimal;
 import java.util.Optional;
 
+import com.doug.microshop.product.application.exception.ProductNotFoundException;
 import com.doug.microshop.product.application.port.out.ProductRepository;
 import com.doug.microshop.product.domain.Product;
 import org.junit.jupiter.api.Assertions;
@@ -46,9 +47,14 @@ class FindProductByIdTest {
 
         FindProductById useCase = new FindProductById(repository);
 
-        Assertions.assertThrows(
-                IllegalArgumentException.class,
+        ProductNotFoundException exception = Assertions.assertThrows(
+                ProductNotFoundException.class,
                 () -> useCase.execute(99L)
+        );
+
+        Assertions.assertEquals(
+                "Produto não encontrado: 99",
+                exception.getMessage()
         );
     }
 }

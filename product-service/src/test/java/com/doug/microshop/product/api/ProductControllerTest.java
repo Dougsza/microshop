@@ -2,12 +2,15 @@ package com.doug.microshop.product.api;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
 import com.doug.microshop.product.application.FindProductById;
+import com.doug.microshop.product.application.UpdateProduct;
 import org.springframework.security.test.context.support.WithMockUser;
+import com.doug.microshop.product.application.exception.ProductNotFoundException;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -38,6 +41,9 @@ public class ProductControllerTest {
 
     @MockitoBean
     private FindProductById findProductById;
+
+    @MockitoBean
+    private UpdateProduct updateProduct;
 
     @Test
     @WithMockUser
@@ -146,5 +152,88 @@ public class ProductControllerTest {
                 .andExpect(jsonPath("$.id").value(1))
                 .andExpect(jsonPath("$.name").value("Notebook"))
                 .andExpect(jsonPath("$.category").value("Informática"));
+    }
+
+    @Test
+    @WithMockUser
+    void updatesProduct() throws Exception {
+        Product updatedProduct = new Product(
+                1L,
+                "Notebook atualizado",
+                "Descrição atualizada",
+                new BigDecimal("3500.00"),
+                "Informática",
+                10
+        );
+
+        Mockito.when(updateProduct.execute(
+                1L,
+                "Notebook atualizado",
+                "Descrição atualizada",
+                new BigDecimal("3500.00"),
+                "Informática",
+                10
+        )).thenReturn(updatedProduct);
+
+        mockMvc.perform(put("/api/products/1")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {
+                              "name": "Notebook atualizado",
+                              "description": "Descrição atualizada",
+                              "price": 3500.00,
+                              "category": "Informática",
+                              "quantityAvailable": 10
+                            }
+                            """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.name").value("Notebook atualizado"))
+                .andExpect(jsonPath("$.description").value("Descrição atualizada"))
+                .andExpect(jsonPath("$.price").value(3500.00))
+                .andExpect(jsonPath("$.category").value("Informática"))
+                .andExpect(jsonPath("$.quantityAvailable").value(10));
+    }
+
+    @Test
+    @WithMockUser
+    void returnsNotFoundWhenProductDoesNotExist() throws Exception {
+        Mockito.when(findProductById.execute(99L))
+                .thenThrow(new ProductNotFoundException(99L));
+
+        mockMvc.perform(get("/api/products/99"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message")
+                        .value("Produto não encontrado: 99"));
+    }
+
+    @Test
+    @WithMockUser
+    void returnsNotFoundWhenUpdatingInexistentProduct() throws Exception {
+        Mockito.when(updateProduct.execute(
+                Mockito.eq(99L),
+                Mockito.anyString(),
+                Mockito.nullable(String.class),
+                Mockito.any(),
+                Mockito.anyString(),
+                Mockito.anyInt()
+        )).thenThrow(new ProductNotFoundException(99L));
+
+        mockMvc.perform(put("/api/products/99")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {
+                              "name": "Notebook",
+                              "description": "Descrição",
+                              "price": 3500.00,
+                              "category": "Informática",
+                              "quantityAvailable": 10
+                            }
+                            """))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message")
+                        .value("Produto não encontrado: 99"));
     }
 }
