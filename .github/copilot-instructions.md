@@ -67,3 +67,26 @@ Estas ideias são possibilidades para evolução do Microshop.
 - **Migrações com Flyway:** avaliar migrações versionadas para controlar alterações no esquema, preservando H2 no desenvolvimento local e MySQL no Docker.
 - **Documentação da API:** avaliar OpenAPI/Swagger UI para documentar endpoints e permitir explorá-los visualmente.
 - **Healthchecks dos serviços:** avaliar verificações de disponibilidade para o User Service e o Gateway, considerando a inicialização no Docker Compose.
+
+### Evolução de autenticação e autorização
+
+- Não alterar Basic Auth, CSRF ou políticas de autorização sem pedido explícito e específico.
+- Não desativar autenticação, autorização ou CSRF para executar testes ou resolver falhas localmente.
+- Basic Auth deve ser mantido como implementação temporária enquanto não houver migração definida para OAuth2/JWT.
+- Antes de migrar para OAuth2/JWT:
+  - registrar testes que descrevam o comportamento atual;
+  - definir papéis, scopes e quais rotas são públicas ou protegidas;
+  - definir como impedir acesso direto aos microsserviços;
+  - implementar primeiro o comportamento mínimo no Gateway ou no serviço selecionado;
+  - validar o fluxo completo com testes unitários e de integração.
+- Para autenticação centralizada com token:
+  - o API Gateway deverá validar Access Tokens ou delegar a validação a uma implementação documentada;
+  - validar emissor, assinatura, expiração e reivindicações necessárias;
+  - não confiar em cabeçalhos manipuláveis enviados diretamente por clientes externos;
+  - propagar identidade e autorização entre Gateway e microsserviços por uma interface explícita e confiável;
+  - proteger as redes internas e os pontos de entrada dos serviços;
+  - não compartilhar credenciais administrativas de banco ou variáveis de ambiente entre identidade e infraestrutura.
+- Para APIs stateless usando Bearer Token, avaliar CSRF separadamente do modelo baseado em cookies.
+- Não remover CSRF automaticamente durante a migração para token; documentar o modelo escolhido e cobri-lo com testes.
+- Após uma migração concluída, atualizar os testes, os scripts PowerShell, a documentação da API e o `HANDOFF.md`.
+- Substituir Basic Auth por OAuth2/JWT somente como migração para outra autenticação equivalente ou mais segura; nunca remover autenticação para facilitar desenvolvimento ou testes.

@@ -33,13 +33,31 @@ services:
     expose:
       - "8081"
 
+  product-service:
+    build:
+      context: ./product-service
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_URL:?Defina SPRING_DATASOURCE_URL no arquivo .env}
+      SPRING_DATASOURCE_USERNAME: ${MYSQL_USER:?Defina MYSQL_USER no arquivo .env}
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD:?Defina MYSQL_PASSWORD no arquivo .env}
+      USER_SERVICE_USERNAME: ${USER_SERVICE_USERNAME:?Defina USER_SERVICE_USERNAME no arquivo .env}
+      USER_SERVICE_PASSWORD: ${USER_SERVICE_PASSWORD:?Defina USER_SERVICE_PASSWORD no arquivo .env}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    expose:
+      - "8082"
+
   api-gateway:
     build:
       context: ./api-gateway
     environment:
       USER_SERVICE_URL: http://user-service:8081
+      PRODUCT_SERVICE_URL: http://product-service:8082
     depends_on:
       - user-service
+      - product-service
     ports:
       - "8080:8080"
 

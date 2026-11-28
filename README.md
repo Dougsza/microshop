@@ -1,101 +1,203 @@
 # Microshop
 
-O Microshop é uma aplicação de comércio eletrônico desenvolvida com Java e Spring Boot. O projeto está sendo construído gradualmente para praticar APIs REST, microsserviços, persistência de dados e integração entre serviços.
+O Microshop é um projeto de estudos baseado em microsserviços Java e Spring Boot. Ele foi criado para praticar APIs REST, Clean Architecture, persistência JPA, Docker Compose, segurança com Spring Security e integração entre serviços.
 
-## Estado atual
+## Visão geral
 
-O repositório contém dois serviços Maven independentes:
+```text
+Cliente
+  |
+  v
+API Gateway (:8080)
+  |
+  +--> User Service (:8081)
+  +--> Product Service (em desenvolvimento)
 
-- `user-service`: API de usuários com operações de cadastro, consulta, atualização e remoção.
-- `api-gateway`: ponto de entrada HTTP na porta `8080`, que encaminha `/api/users/**` e `/api/csrf` para o serviço de usuários, executado na porta `8081`.
+User Service --> H2 local / MySQL via Docker Compose
+Product Service --> H2 em desenvolvimento e testes
+```
 
-No ambiente local, o User Service usa H2 em memória. Com Docker Compose, usa MySQL e mantém os dados no volume nomeado `mysql_data`.
+## Serviços do projeto
 
-## Próximas etapas planejadas
+| Serviço | Responsabilidade | Porta local | Estado |
+|---|---|---:|---|
+| `api-gateway` | Ponto de entrada HTTP e roteamento para os microsserviços | `8080` | Implementado |
+| `user-service` | CRUD de usuários e autenticação Basic | `8081` | Implementado |
+| `product-service` | CRUD de produtos | A definir | Implementado internamente; integração Docker/Gateway pendente |
 
-A evolução do projeto está planejada em etapas:
+## Funcionalidades implementadas
 
-1. **Catálogo de produtos:** cadastrar e consultar produtos com informações como nome, descrição, preço, categoria e quantidade em estoque.
-2. **Carrinho e pedidos:** permitir que usuários organizem produtos em um carrinho e criem pedidos.
-3. **Estoque e status do pedido:** controlar a disponibilidade dos produtos e acompanhar estados como `CRIADO`, `PAGO`, `ENVIADO`, `ENTREGUE` e `CANCELADO`.
-4. **Testes e documentação:** cobrir as principais regras de negócio com testes e documentar os endpoints da API.
+### User Service
 
-A implementação começará pelo catálogo e avançará depois para o fluxo de pedidos. Cada serviço será responsável pelos próprios dados; as integrações poderão começar com chamadas HTTP entre serviços.
+- Criar usuário.
+- Consultar usuário por ID.
+- Consultar e listar usuários.
+- Atualizar usuário.
+- Remover usuário.
+- Persistência JPA.
+- H2 no ambiente local.
+- MySQL no Docker Compose.
+- Segurança com autenticação Basic e proteção CSRF.
 
-## Desenvolvimento local com H2
+### API Gateway
 
-O perfil `local` do User Service usa H2 em memória e habilita o H2 Console em `/h2-console`.
+- Publicação em `http://localhost:8080`.
+- Encaminhamento de `/api/users/**` para o User Service.
+- Encaminhamento de `/api/csrf` para o User Service.
+- Encaminhamento do cabeçalho `Authorization` e dos cookies necessários.
 
-O arquivo `.env` da raiz é importado pelo User Service quando ele é iniciado com `user-service` como diretório de trabalho.
+### Product Service
 
-## Executar com Docker Compose e MySQL
+- Domínio `Product` com validações de nome, descrição, preço, categoria e estoque.
+- Casos de uso:
+  - `CreateProduct`
+  - `ListProducts`
+  - `FindProductById`
+  - `UpdateProduct`
+  - `DeleteProduct`
+- Persistência JPA com ID gerado pelo banco.
+- DTOs de entrada e resposta separados do domínio.
+- Testes unitários, testes de integração JPA e testes MockMvc.
 
-O Compose usa o perfil `docker` do User Service. As credenciais ficam apenas no arquivo `.env` local, ignorado pelo Git. Não coloque senhas no Compose, no README ou em outros arquivos versionados.
+Endpoints disponíveis no módulo:
 
-Se ainda não existir um `.env` na raiz, crie-o e edite-o no PowerShell:
+| Método | Endpoint | Resposta esperada |
+|---|---|---|
+| `POST` | `/api/products` | `201 Created` |
+| `GET` | `/api/products` | `200 OK` |
+| `GET` | `/api/products/{id}` | `200 OK` ou `404 Not Found` |
+| `PUT` | `/api/products/{id}` | `200 OK` ou `404 Not Found` |
+| `DELETE` | `/api/products/{id}` | `204 No Content` ou `404 Not Found` |
+
+Produto não encontrado recebe uma resposta HTTP 404 centralizada por um handler REST.
+
+## Estrutura do repositório
+
+```text
+microshop/
+├── api-gateway/
+├── user-service/
+├── product-service/
+├── scripts/
+├── compose.yaml
+├── compose.integration.yaml
+├── HANDOFF.md
+└── README.md
+```
+
+Cada serviço é um projeto Maven independente.
+
+## Requisitos
+
+- Java 21 ou superior.
+- Maven, ou os wrappers `mvnw` e `mvnw.cmd` incluídos nos serviços.
+- Docker e Docker Compose para execução em containers.
+- IntelliJ IDEA ou outra IDE Java, opcional.
+
+## Executar os testes
+
+Teste cada módulo separadamente.
+
+### Product Service
 
 ```powershell
+cd "D:\Projetos JAVA\microshop\product-service"
+.\mvnw.cmd test
+```
+
+### User Service
+
+```powershell
+cd "D:\Projetos JAVA\microshop\user-service"
+.\mvnw.cmd test
+```
+
+### API Gateway
+
+```powershell
+cd "D:\Projetos JAVA\microshop\api-gateway"
+.\mvnw.cmd test
+```
+
+## Executar localmente com Docker Compose
+
+No diretório raiz, crie um arquivo `.env` local a partir do exemplo:
+
+```powershell
+cd "D:\Projetos JAVA\microshop"
 Copy-Item .env.example .env
 notepad .env
 ```
 
-Preencha os campos vazios de `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD`, `USER_SERVICE_USERNAME` e `USER_SERVICE_PASSWORD` com valores locais.
+Preencha as variáveis necessárias sem compartilhar o arquivo `.env`.
 
-`SPRING_DATASOURCE_URL` já aponta para o host interno `mysql` e o banco `microshop`. Se alterar `MYSQL_DATABASE`, ajuste também o nome do banco na URL. Se o `.env` já existir, edite-o sem substituí-lo e acrescente as variáveis que estiverem faltando. Não compartilhe o conteúdo desse arquivo.
-
-Inicie os serviços a partir da raiz do repositório:
+Inicie o ambiente atual:
 
 ```powershell
 docker compose up --build -d
 docker compose ps
 ```
 
-O MySQL só é considerado pronto depois do healthcheck; o User Service aguarda essa condição antes de iniciar. O Gateway publica a API em `http://localhost:8080` e encaminha as chamadas para `http://user-service:8081` dentro da rede do Compose. O User Service e o MySQL não publicam portas no host.
+O MySQL só será considerado disponível depois do healthcheck. O Gateway publica a aplicação em `http://localhost:8080`; o MySQL e o User Service não publicam portas diretamente no host.
 
-### Consultar usuários
+## Consultar usuários pelo Gateway
 
-Use as credenciais Basic configuradas no `.env`:
+Use as credenciais configuradas localmente no `.env`:
 
 ```powershell
 curl.exe -u "<usuario>:<senha>" http://localhost:8080/api/users
 ```
 
-Substitua os marcadores localmente; não grave as credenciais em arquivos versionados.
+Substitua os marcadores sem registrar as credenciais em arquivos versionados.
 
-### Operações de escrita e CSRF
+## Operações de escrita e CSRF
 
-O Gateway encaminha o cabeçalho `Authorization` para o User Service, que mantém a autenticação Basic. As operações de escrita continuam protegidas por CSRF.
+O Gateway encaminha o cabeçalho `Authorization` para o User Service, mantendo a autenticação Basic. Operações de escrita continuam protegidas por CSRF.
 
-Para enviar `POST`, `PUT`, `PATCH` ou `DELETE`:
+Para usar `POST`, `PUT`, `PATCH` ou `DELETE`:
 
 1. Faça uma chamada autenticada para `GET /api/csrf`.
 2. Mantenha o cookie de sessão recebido.
-3. Envie o token no cabeçalho indicado pela resposta, `X-CSRF-TOKEN`, junto com a operação.
+3. Envie o token no cabeçalho indicado pela resposta, normalmente `X-CSRF-TOKEN`.
 
-Não desative a proteção CSRF para testar pelo Gateway.
+Não desative autenticação, autorização ou CSRF para facilitar testes.
 
-### Logs
+## Persistência local do MySQL
 
-```powershell
-docker compose logs -f user-service
-docker compose logs -f api-gateway
-docker compose logs -f mysql
-```
+Os dados do Compose são armazenados no volume nomeado `mysql_data`.
 
-### Parar os serviços
-
-Para parar e remover os containers sem apagar os dados:
+Para parar os containers sem apagar os dados:
 
 ```powershell
 docker compose down
 ```
 
-### Verificar a persistência
-
-Crie um usuário pela API e execute `docker compose down` (sem `-v`). Depois, inicie os serviços novamente:
+Para iniciar novamente:
 
 ```powershell
 docker compose up -d
 ```
 
-Consulte `GET /api/users`; o registro deve continuar disponível no volume `mysql_data`. Não use `docker compose down -v` se quiser preservar o banco.
+Não use `docker compose down -v` se quiser preservar o banco.
+
+## Próximas etapas
+
+1. Integrar o `product-service` ao Docker Compose e ao API Gateway.
+2. Implementar carrinho e pedidos.
+3. Validar estoque, pagamentos e transições de estado do pedido.
+4. Garantir consistência transacional em operações concorrentes.
+5. Avaliar migrações Flyway para o MySQL.
+6. Documentar os endpoints com OpenAPI/Swagger UI.
+7. Avaliar healthchecks para todos os microsserviços.
+
+## Segurança e arquivos sensíveis
+
+Não adicione ao Git:
+
+- `.env`.
+- Senhas, tokens, certificados ou credenciais reais.
+- Pastas `target/` e arquivos `.jar` gerados pelo Maven.
+- Configurações locais da IDE, como `.idea/` e `*.iml`.
+- Logs e arquivos temporários.
+
+Use `.env.example` para documentar apenas os nomes das variáveis e valores fictícios.
