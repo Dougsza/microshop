@@ -1,4 +1,4 @@
-package com.doug.microshop.user.api;
+package com.doug.microshop.user.api.handler;
 import com.doug.microshop.user.domain.exception.EmailAlreadyExistsException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;

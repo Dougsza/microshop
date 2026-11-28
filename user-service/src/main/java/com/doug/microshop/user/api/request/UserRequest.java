@@ -1,4 +1,4 @@
-package com.doug.microshop.user.api;
+package com.doug.microshop.user.api.request;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;

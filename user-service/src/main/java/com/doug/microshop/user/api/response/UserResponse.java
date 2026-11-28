@@ -1,4 +1,4 @@
-package com.doug.microshop.user.api;
+package com.doug.microshop.user.api.response;
 
 import com.doug.microshop.user.domain.User;
 
