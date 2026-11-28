@@ -70,6 +70,11 @@ public class JpaProductRepositoryAdapter implements ProductRepository {
         );
     }
 
+    @Override
+    public void deleteById(Long id) {
+        springDataProductRepository.deleteById(id);
+    }
+
     private Product toDomain(ProductEntity entity) {
         return new Product(
                 entity.getId(),

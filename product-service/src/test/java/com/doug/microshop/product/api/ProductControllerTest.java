@@ -3,20 +3,19 @@ package com.doug.microshop.product.api;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import com.doug.microshop.product.application.DeleteProduct;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
-import com.doug.microshop.product.application.FindProductById;
-import com.doug.microshop.product.application.UpdateProduct;
+import com.doug.microshop.product.application.*;
 import org.springframework.security.test.context.support.WithMockUser;
 import com.doug.microshop.product.application.exception.ProductNotFoundException;
 
 import java.math.BigDecimal;
 import java.util.List;
 
-import com.doug.microshop.product.application.ListProducts;
-import com.doug.microshop.product.application.CreateProduct;
 import com.doug.microshop.product.domain.Product;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -44,6 +43,9 @@ public class ProductControllerTest {
 
     @MockitoBean
     private UpdateProduct updateProduct;
+
+    @MockitoBean
+    private DeleteProduct deleteProduct;
 
     @Test
     @WithMockUser
@@ -232,6 +234,29 @@ public class ProductControllerTest {
                               "quantityAvailable": 10
                             }
                             """))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message")
+                        .value("Produto não encontrado: 99"));
+    }
+
+    @Test
+    @WithMockUser
+    void deletesProduct() throws Exception {
+        mockMvc.perform(delete("/api/products/1")
+                        .with(csrf()))
+                .andExpect(status().isNoContent());
+
+        Mockito.verify(deleteProduct).execute(1L);
+    }
+
+    @Test
+    @WithMockUser
+    void returnsNotFoundWhenDeletingInexistentProduct() throws Exception {
+        Mockito.doThrow(new ProductNotFoundException(99L))
+                .when(deleteProduct).execute(99L);
+
+        mockMvc.perform(delete("/api/products/99")
+                        .with(csrf()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message")
                         .value("Produto não encontrado: 99"));

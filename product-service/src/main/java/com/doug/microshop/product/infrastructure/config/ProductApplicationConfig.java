@@ -1,6 +1,7 @@
 package com.doug.microshop.product.infrastructure.config;
 
 import com.doug.microshop.product.application.CreateProduct;
+import com.doug.microshop.product.application.DeleteProduct;
 import com.doug.microshop.product.application.ListProducts;
 import com.doug.microshop.product.application.UpdateProduct;
 import com.doug.microshop.product.application.port.out.ProductRepository;
@@ -25,5 +26,12 @@ public class ProductApplicationConfig {
             ProductRepository productRepository
     ) {
         return new UpdateProduct(productRepository);
+    }
+
+    @Bean
+    public DeleteProduct deleteProduct(
+            ProductRepository productRepository
+    ) {
+        return new DeleteProduct(productRepository);
     }
 }

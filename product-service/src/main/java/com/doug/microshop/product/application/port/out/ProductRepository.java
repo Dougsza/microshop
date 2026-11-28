@@ -12,4 +12,6 @@ public interface ProductRepository {
     Optional<Product> findById(Long id);
 
     Product update(Product product);
+
+    void deleteById(Long id);
 }

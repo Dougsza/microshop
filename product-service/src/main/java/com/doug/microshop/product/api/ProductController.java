@@ -7,6 +7,8 @@ import com.doug.microshop.product.application.CreateProduct;
 import com.doug.microshop.product.application.FindProductById;
 import com.doug.microshop.product.application.ListProducts;
 import com.doug.microshop.product.application.UpdateProduct;
+import com.doug.microshop.product.application.DeleteProduct;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import com.doug.microshop.product.domain.Product;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -24,17 +26,20 @@ public class ProductController {
     private final ListProducts listProducts;
     private final FindProductById findProductById;
     private final UpdateProduct updateProduct;
+    private final DeleteProduct deleteProduct;
 
     public ProductController(
             CreateProduct createProduct,
             ListProducts listProducts,
             FindProductById findProductById,
-            UpdateProduct updateProduct
+            UpdateProduct updateProduct,
+            DeleteProduct deleteProduct
     ) {
         this.createProduct = createProduct;
         this.listProducts = listProducts;
         this.findProductById = findProductById;
         this.updateProduct = updateProduct;
+        this.deleteProduct = deleteProduct;
     }
 
     @PostMapping
@@ -86,6 +91,13 @@ public class ProductController {
         );
 
         return ResponseEntity.ok(ProductResponse.from(product));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable Long id) {
+        deleteProduct.execute(id);
+
+        return ResponseEntity.noContent().build();
     }
 
 }
