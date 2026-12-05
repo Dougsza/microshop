@@ -4,7 +4,9 @@ import java.math.BigDecimal;
 
 import com.doug.microshop.product.application.port.out.ProductRepository;
 import com.doug.microshop.product.domain.Product;
+import org.springframework.stereotype.Service;
 
+@Service
 public class CreateProduct {
     private final ProductRepository productRepository;
 

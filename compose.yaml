@@ -56,8 +56,12 @@ services:
       USER_SERVICE_URL: http://user-service:8081
       PRODUCT_SERVICE_URL: http://product-service:8082
     depends_on:
-      - user-service
-      - product-service
+      mysql:
+        condition: service_healthy
+      user-service:
+        condition: service_started
+      product-service:
+        condition: service_started
     ports:
       - "8080:8080"
 
