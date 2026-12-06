@@ -19,7 +19,9 @@ public class SecurityConfig {
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         return http
                 .authorizeHttpRequests(authorize ->
-                        authorize.anyRequest().authenticated())
+                        authorize
+                                .requestMatchers("/api/products/csrf").authenticated()
+                                .anyRequest().authenticated())
                 .httpBasic(Customizer.withDefaults())
                 .build();
     }
