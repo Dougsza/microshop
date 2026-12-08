@@ -118,4 +118,22 @@ class ProductSecurityTest {
                             """))
                 .andExpect(status().isForbidden());
     }
+
+    @Test
+    void postProductAuthenticatedWithInvalidCsrfReturnsForbidden() throws Exception {
+        mockMvc.perform(post("/api/products")
+                        .with(httpBasic("test-user", "test-password"))
+                        .header("X-CSRF-TOKEN", "invalid-token")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {
+                              "name": "Notebook",
+                              "description": "Notebook para trabalho",
+                              "price": 3500.00,
+                              "category": "Informática",
+                              "quantityAvailable": 10
+                            }
+                            """))
+                .andExpect(status().isForbidden());
+    }
 }

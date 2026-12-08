@@ -34,10 +34,35 @@ services:
       context: ./api-gateway
     environment:
       USER_SERVICE_URL: http://user-service:8081
+      PRODUCT_SERVICE_URL: http://product-service:8082
     depends_on:
-      - user-service
+      user-service:
+        condition: service_started
+      product-service:
+        condition: service_healthy
     ports:
       - 127.0.0.1:8082:8080
+  product-service:
+    build:
+      context: ./product-service
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE:?Defina MYSQL_DATABASE pelo script de teste}
+      SPRING_DATASOURCE_USERNAME: ${MYSQL_USER:?Defina MYSQL_USER pelo script de teste}
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD:?Defina MYSQL_PASSWORD pelo script de teste}
+      USER_SERVICE_USERNAME: ${USER_SERVICE_USERNAME:?Defina USER_SERVICE_USERNAME pelo script de teste}
+      USER_SERVICE_PASSWORD: ${USER_SERVICE_PASSWORD:?Defina USER_SERVICE_PASSWORD pelo script de teste}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    expose:
+      - "8082"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -u \"$${USER_SERVICE_USERNAME}:$${USER_SERVICE_PASSWORD}\" http://localhost:8082/actuator/health >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
 
 volumes:
   integration_mysql_data:
