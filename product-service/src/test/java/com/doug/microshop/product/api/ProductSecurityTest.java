@@ -4,6 +4,9 @@ import com.doug.microshop.product.application.CreateProduct;
 import com.doug.microshop.product.application.DeleteProduct;
 import com.doug.microshop.product.application.FindProductById;
 import com.doug.microshop.product.application.ListProducts;
+import com.doug.microshop.product.application.pagination.Pagination;
+import com.doug.microshop.product.application.query.ProductFilters;
+import com.doug.microshop.product.application.pagination.PageResult;
 import com.doug.microshop.product.application.UpdateProduct;
 import com.doug.microshop.product.domain.Product;
 import org.junit.jupiter.api.Test;
@@ -60,7 +63,19 @@ class ProductSecurityTest {
 
     @Test
     void getProductsWithConfiguredUserReturnsOk() throws Exception {
-        Mockito.when(listProducts.execute()).thenReturn(List.of());
+        Mockito.when(listProducts.execute(
+                        Mockito.any(ProductFilters.class),
+                        Mockito.any(Pagination.class)
+                ))
+                .thenReturn(new PageResult<>(
+                        List.of(),
+                        0,
+                        20,
+                        0,
+                        0,
+                        true,
+                        true
+                ));
 
         mockMvc.perform(get("/api/products")
                         .with(httpBasic("test-user", "test-password")))

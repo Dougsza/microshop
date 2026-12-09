@@ -8,6 +8,10 @@ import com.doug.microshop.product.application.FindProductById;
 import com.doug.microshop.product.application.ListProducts;
 import com.doug.microshop.product.application.UpdateProduct;
 import com.doug.microshop.product.application.DeleteProduct;
+import com.doug.microshop.product.application.pagination.Pagination;
+import com.doug.microshop.product.application.query.ProductFilters;
+import com.doug.microshop.product.application.pagination.PageResult;
+import com.doug.microshop.product.api.response.ProductPageResponse;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import com.doug.microshop.product.domain.Product;
 import jakarta.validation.Valid;
@@ -60,11 +64,33 @@ public class ProductController {
     }
 
     @GetMapping
-    public List<ProductResponse> list() {
-        return listProducts.execute()
+    public ProductPageResponse<ProductResponse> list(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(defaultValue = "name") String sort,
+            @RequestParam(defaultValue = "asc") String direction,
+            @RequestParam(required = false) String name,
+            @RequestParam(required = false) String category
+    ) {
+        PageResult<Product> result = listProducts.execute(
+                new ProductFilters(name, category),
+                new Pagination(page, size, sort, direction)
+        );
+
+        List<ProductResponse> content = result.content()
                 .stream()
                 .map(ProductResponse::from)
                 .toList();
+
+        return new ProductPageResponse<>(
+                content,
+                result.page(),
+                result.size(),
+                result.totalElements(),
+                result.totalPages(),
+                result.first(),
+                result.last()
+        );
     }
 
     @GetMapping("/{id}")

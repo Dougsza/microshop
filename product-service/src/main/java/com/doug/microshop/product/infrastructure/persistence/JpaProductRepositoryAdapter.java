@@ -3,9 +3,15 @@ package com.doug.microshop.product.infrastructure.persistence;
 import java.util.List;
 import java.util.Optional;
 
+import com.doug.microshop.product.application.pagination.Pagination;
+import com.doug.microshop.product.application.query.ProductFilters;
+import com.doug.microshop.product.application.pagination.PageResult;
 import com.doug.microshop.product.application.exception.ProductNotFoundException;
 import com.doug.microshop.product.application.port.out.ProductRepository;
 import com.doug.microshop.product.domain.Product;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -73,6 +79,37 @@ public class JpaProductRepositoryAdapter implements ProductRepository {
     @Override
     public void deleteById(Long id) {
         springDataProductRepository.deleteById(id);
+    }
+
+    @Override
+    public PageResult<Product> findAll(
+            ProductFilters filters,
+            Pagination pagination
+    ) {
+        Sort.Direction direction = pagination.direction().equalsIgnoreCase("desc")
+                ? Sort.Direction.DESC
+                : Sort.Direction.ASC;
+        PageRequest pageRequest = PageRequest.of(
+                pagination.page(),
+                pagination.size(),
+                Sort.by(direction, pagination.sort())
+        );
+
+        Page<ProductEntity> page = springDataProductRepository.search(
+                filters.name(),
+                filters.category(),
+                pageRequest
+        );
+
+        return new PageResult<>(
+                page.getContent().stream().map(this::toDomain).toList(),
+                page.getNumber(),
+                page.getSize(),
+                page.getTotalElements(),
+                page.getTotalPages(),
+                page.isFirst(),
+                page.isLast()
+        );
     }
 
     private Product toDomain(ProductEntity entity) {

@@ -42,3 +42,6 @@ build/
 .env
 
 HANDOFF.md
+cookies.txt
+**/cookies.txt
+*.cookies

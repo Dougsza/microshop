@@ -12,6 +12,9 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import com.doug.microshop.product.application.*;
 import org.springframework.security.test.context.support.WithMockUser;
 import com.doug.microshop.product.application.exception.ProductNotFoundException;
+import com.doug.microshop.product.application.pagination.PageResult;
+import com.doug.microshop.product.application.pagination.Pagination;
+import com.doug.microshop.product.application.query.ProductFilters;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -109,29 +112,68 @@ public class ProductControllerTest {
                 25
         );
 
-        Mockito.when(listProducts.execute()).thenReturn(List.of(notebook, mouse));
+        Mockito.when(listProducts.execute(
+                        Mockito.any(ProductFilters.class),
+                        Mockito.any(Pagination.class)
+                ))
+                .thenReturn(new PageResult<>(
+                        List.of(notebook, mouse),
+                        0,
+                        20,
+                        2,
+                        1,
+                        true,
+                        true
+                ))
+;
 
-        mockMvc.perform(get("/api/products"))
+        mockMvc.perform(get("/api/products")
+                        .param("page", "0")
+                        .param("size", "20")
+                        .param("sort", "name")
+                        .param("direction", "asc"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id").value(1))
-                .andExpect(jsonPath("$[0].name").value("Notebook"))
-                .andExpect(jsonPath("$[0].description").value("Notebook para trabalho"))
-                .andExpect(jsonPath("$[0].price").value(3500.00))
-                .andExpect(jsonPath("$[0].category").value("Informática"))
-                .andExpect(jsonPath("$[0].quantityAvailable").value(10))
-                .andExpect(jsonPath("$[1].id").value(2))
-                .andExpect(jsonPath("$[1].name").value("Mouse"));
+                .andExpect(jsonPath("$.content[0].id").value(1))
+                .andExpect(jsonPath("$.content[0].name").value("Notebook"))
+                .andExpect(jsonPath("$.content[0].description").value("Notebook para trabalho"))
+                .andExpect(jsonPath("$.content[0].price").value(3500.00))
+                .andExpect(jsonPath("$.content[0].category").value("Informática"))
+                .andExpect(jsonPath("$.content[0].quantityAvailable").value(10))
+                .andExpect(jsonPath("$.content[1].id").value(2))
+                .andExpect(jsonPath("$.content[1].name").value("Mouse"))
+                .andExpect(jsonPath("$.content[1].description").value("Mouse sem fio"))
+                .andExpect(jsonPath("$.content[1].price").value(150.00))
+                .andExpect(jsonPath("$.content[1].category").value("Acessórios"))
+                .andExpect(jsonPath("$.content[1].quantityAvailable").value(25))
+                .andExpect(jsonPath("$.page").value(0))
+                .andExpect(jsonPath("$.size").value(20))
+                .andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.totalPages").value(1));
     }
 
     @Test
     @WithMockUser
     void listsEmptyProductList() throws Exception {
-        Mockito.when(listProducts.execute()).thenReturn(List.of());
+        Mockito.when(listProducts.execute(
+                        Mockito.any(ProductFilters.class),
+                        Mockito.any(Pagination.class)
+                ))
+                .thenReturn(new PageResult<>(
+                        List.of(),
+                        0,
+                        20,
+                        0,
+                        0,
+                        true,
+                        true
+                ))
+;
 
         mockMvc.perform(get("/api/products"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$").isArray())
-                .andExpect(jsonPath("$").isEmpty());
+                .andExpect(jsonPath("$.content").isArray())
+                .andExpect(jsonPath("$.content").isEmpty())
+                .andExpect(jsonPath("$.totalElements").value(0));
     }
 
     @Test
@@ -260,5 +302,74 @@ public class ProductControllerTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message")
                         .value("Produto não encontrado: 99"));
+    }
+
+    @Test
+    @WithMockUser
+    void listsProductsWithPaginationSortingAndFilters() throws Exception {
+        Product notebook = new Product(
+                1L,
+                "Notebook",
+                "Notebook para trabalho",
+                new BigDecimal("3500.00"),
+                "Informática",
+                10
+        );
+
+        Mockito.when(listProducts.execute(
+                        Mockito.argThat(filters ->
+                                "Note".equals(filters.name())
+                                        && "Infor".equals(filters.category())
+                        ),
+                        Mockito.argThat(pagination ->
+                                pagination.page() == 0
+                                        && pagination.size() == 1
+                                        && "name".equals(pagination.sort())
+                                        && "asc".equals(pagination.direction())
+                        )
+                ))
+                .thenReturn(new PageResult<>(
+                        List.of(notebook),
+                        0,
+                        1,
+                        1,
+                        1,
+                        true,
+                        true
+                ))
+;
+
+        mockMvc.perform(get("/api/products")
+                        .param("page", "0")
+                        .param("size", "1")
+                        .param("sort", "name")
+                        .param("direction", "asc")
+                        .param("name", "Note")
+                        .param("category", "Infor"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].id").value(1))
+                .andExpect(jsonPath("$.content[0].name").value("Notebook"))
+                .andExpect(jsonPath("$.page").value(0))
+                .andExpect(jsonPath("$.size").value(1))
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.totalPages").value(1));
+    }
+
+    @Test
+    @WithMockUser
+    void rejectsInvalidPaginationParameters() throws Exception {
+        mockMvc.perform(get("/api/products")
+                        .param("page", "-1")
+                        .param("size", "20"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message")
+                        .value("Página não pode ser negativa."));
+
+        mockMvc.perform(get("/api/products")
+                        .param("page", "0")
+                        .param("sort", "unknown"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message")
+                        .value("Campo de ordenação inválido: unknown"));
     }
 }
