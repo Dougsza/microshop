@@ -3,8 +3,6 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
 
@@ -15,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.mockito.Mockito.never;
@@ -34,7 +33,7 @@ public class CreateProductTest {
                 10
         );
 
-        when(productRepository.save(any(Product.class)))
+        Mockito.when(productRepository.save(any(Product.class)))
                 .thenReturn(savedProduct);
 
         CreateProduct createProduct = new CreateProduct(productRepository);
@@ -50,7 +49,7 @@ public class CreateProductTest {
         ArgumentCaptor<Product> productCaptor =
                 ArgumentCaptor.forClass(Product.class);
 
-        verify(productRepository).save(productCaptor.capture());
+        Mockito.verify(productRepository).save(productCaptor.capture());
 
         Product productSentToRepository = productCaptor.getValue();
 
@@ -91,6 +90,28 @@ public class CreateProductTest {
                 )
         );
 
-        verify(productRepository, never()).save(any(Product.class));
+        Mockito.verify(productRepository, never()).save(any(Product.class));
+    }
+
+    @Test
+    void rejectsDuplicateNameIgnoringCase() {
+        Mockito.when(productRepository.existsByNameIgnoreCase("NOTEBOOK"))
+                .thenReturn(true);
+
+        CreateProduct createProduct = new CreateProduct(productRepository);
+
+        Assertions.assertThrows(
+                com.doug.microshop.product.application.exception
+                        .ProductConflictException.class,
+                () -> createProduct.execute(
+                        "NOTEBOOK",
+                        "Notebook para trabalho",
+                        new BigDecimal("3500.00"),
+                        "Informática",
+                        10
+                )
+        );
+
+        Mockito.verify(productRepository, never()).save(any(Product.class));
     }
 }

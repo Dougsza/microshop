@@ -112,6 +112,11 @@ public class JpaProductRepositoryAdapter implements ProductRepository {
         );
     }
 
+    @Override
+    public boolean existsByNameIgnoreCase(String name) {
+        return springDataProductRepository.existsByNameIgnoreCase(name);
+    }
+
     private Product toDomain(ProductEntity entity) {
         return new Product(
                 entity.getId(),

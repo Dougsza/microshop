@@ -9,6 +9,8 @@ import org.springframework.data.repository.query.Param;
 public interface SpringDataProductRepository
         extends JpaRepository<ProductEntity, Long> {
 
+    boolean existsByNameIgnoreCase(String name);
+
     @Query("""
             SELECT product FROM ProductEntity product
             WHERE (:name IS NULL OR LOWER(product.name) LIKE LOWER(CONCAT('%', :name, '%')))

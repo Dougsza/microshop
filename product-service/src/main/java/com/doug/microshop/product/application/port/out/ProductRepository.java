@@ -10,6 +10,8 @@ import com.doug.microshop.product.application.pagination.PageResult;
 public interface ProductRepository {
     Product save(Product product);
 
+    boolean existsByNameIgnoreCase(String name);
+
     List<Product> findAll();
 
     PageResult<Product> findAll(ProductFilters filters, Pagination pagination);

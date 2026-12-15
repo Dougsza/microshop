@@ -5,6 +5,7 @@ import java.math.BigDecimal;
 import com.doug.microshop.product.application.port.out.ProductRepository;
 import com.doug.microshop.product.domain.Product;
 import org.springframework.stereotype.Service;
+import com.doug.microshop.product.application.exception.ProductConflictException;
 
 @Service
 public class CreateProduct {
@@ -29,6 +30,9 @@ public class CreateProduct {
                 quantityAvailable
         );
 
+        if (productRepository.existsByNameIgnoreCase(product.getName())) {
+            throw new ProductConflictException(product.getName());
+        }
         return productRepository.save(product);
     }
 }

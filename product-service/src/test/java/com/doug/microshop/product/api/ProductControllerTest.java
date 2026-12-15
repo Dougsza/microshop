@@ -27,6 +27,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import com.doug.microshop.product.application.exception.ProductConflictException;
 
 
 @WebMvcTest(ProductController.class)
@@ -248,8 +249,11 @@ public class ProductControllerTest {
 
         mockMvc.perform(get("/api/products/99"))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.message")
-                        .value("Produto não encontrado: 99"));
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.error").value("Not Found"))
+                .andExpect(jsonPath("$.message").value("Produto não encontrado: 99"))
+                .andExpect(jsonPath("$.path").value("/api/products/99"));
+
     }
 
     @Test
@@ -371,5 +375,61 @@ public class ProductControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message")
                         .value("Campo de ordenação inválido: unknown"));
+    }
+
+    @Test
+    @WithMockUser
+    void returnsConflictWhenProductNameAlreadyExists() throws Exception {
+        Mockito.when(createProduct.execute(
+                "Notebook",
+                "Notebook para trabalho",
+                new BigDecimal("3500.00"),
+                "Informática",
+                10
+        )).thenThrow(
+                new ProductConflictException("Notebook")
+        );
+
+        mockMvc.perform(post("/api/products")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                        {
+                          "name": "Notebook",
+                          "description": "Notebook para trabalho",
+                          "price": 3500.00,
+                          "category": "Informática",
+                          "quantityAvailable": 10
+                        }
+                        """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.error").value("Conflict"))
+                .andExpect(jsonPath("$.message")
+                        .value("Já existe um produto com o nome: Notebook"))
+                .andExpect(jsonPath("$.path").value("/api/products"));
+    }
+
+    @Test
+    @WithMockUser
+    void returnsBadRequestWithStandardErrorResponseWhenRequestIsInvalid()
+            throws Exception {
+        mockMvc.perform(post("/api/products")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                        {
+                          "name": "",
+                          "description": "Descrição",
+                          "price": 0,
+                          "category": "",
+                          "quantityAvailable": -1
+                        }
+                        """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"))
+                .andExpect(jsonPath("$.message").exists())
+                .andExpect(jsonPath("$.path").value("/api/products"));
     }
 }
