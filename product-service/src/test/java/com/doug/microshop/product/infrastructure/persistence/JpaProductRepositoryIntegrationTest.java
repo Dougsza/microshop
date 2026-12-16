@@ -1,7 +1,7 @@
 package com.doug.microshop.product.infrastructure.persistence;
 
-import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -106,8 +106,8 @@ class JpaProductRepositoryIntegrationTest {
                 () -> assertEquals(1, page.totalElements()),
                 () -> assertEquals(1, page.totalPages()),
                 () -> assertEquals("Notebook", page.content().getFirst().getName()),
-                () -> assertEquals(true, page.first()),
-                () -> assertEquals(true, page.last())
+                () -> assertTrue(page.first()),
+                () -> assertTrue(page.last())
         );
     }
 
