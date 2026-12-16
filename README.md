@@ -11,10 +11,10 @@ Cliente
 API Gateway (:8080)
   |
   +--> User Service (:8081)
-  +--> Product Service (em desenvolvimento)
+  +--> Product Service (:8082 interno)
 
 User Service --> H2 local / MySQL via Docker Compose
-Product Service --> H2 em desenvolvimento e testes
+Product Service --> H2 em desenvolvimento e testes / MySQL via Docker Compose
 ```
 
 ## Serviços do projeto
@@ -23,7 +23,7 @@ Product Service --> H2 em desenvolvimento e testes
 |---|---|---:|---|
 | `api-gateway` | Ponto de entrada HTTP e roteamento para os microsserviços | `8080` | Implementado |
 | `user-service` | CRUD de usuários e autenticação Basic | `8081` | Implementado |
-| `product-service` | CRUD de produtos | A definir | Implementado internamente; integração Docker/Gateway pendente |
+| `product-service` | CRUD de produtos, paginação, filtros e conflitos de nome | Porta interna `8082` | Implementado e integrado ao Docker Compose/Gateway |
 
 ## Funcionalidades implementadas
 
@@ -43,7 +43,9 @@ Product Service --> H2 em desenvolvimento e testes
 
 - Publicação em `http://localhost:8080`.
 - Encaminhamento de `/api/users/**` para o User Service.
+- Encaminhamento de `/api/products/**` para o Product Service.
 - Encaminhamento de `/api/csrf` para o User Service.
+- Encaminhamento de `/api/products/csrf` para o Product Service.
 - Encaminhamento do cabeçalho `Authorization` e dos cookies necessários.
 
 ### Product Service
@@ -57,19 +59,24 @@ Product Service --> H2 em desenvolvimento e testes
   - `DeleteProduct`
 - Persistência JPA com ID gerado pelo banco.
 - DTOs de entrada e resposta separados do domínio.
+- Listagem paginada, ordenada e com filtros por nome e categoria.
+- Rejeição de nomes duplicados sem diferenciar maiúsculas e minúsculas na criação e atualização.
+- Respostas padronizadas `400`, `404` e `409` com `ErrorResponse`.
 - Testes unitários, testes de integração JPA e testes MockMvc.
+- Basic Auth e CSRF próprios ativos.
+- Healthcheck protegido disponível em `/actuator/health`.
 
 Endpoints disponíveis no módulo:
 
 | Método | Endpoint | Resposta esperada |
 |---|---|---|
-| `POST` | `/api/products` | `201 Created` |
-| `GET` | `/api/products` | `200 OK` |
+| `POST` | `/api/products` | `201 Created` ou `409 Conflict` |
+| `GET` | `/api/products` | `200 OK`, com paginação e filtros |
 | `GET` | `/api/products/{id}` | `200 OK` ou `404 Not Found` |
-| `PUT` | `/api/products/{id}` | `200 OK` ou `404 Not Found` |
+| `PUT` | `/api/products/{id}` | `200 OK`, `404 Not Found` ou `409 Conflict` |
 | `DELETE` | `/api/products/{id}` | `204 No Content` ou `404 Not Found` |
 
-Produto não encontrado recebe uma resposta HTTP 404 centralizada por um handler REST.
+A listagem aceita `page`, `size`, `sort`, `direction`, `name` e `category`. Parâmetros inválidos recebem `400 Bad Request` com resposta centralizada.
 
 ## Estrutura do repositório
 
@@ -81,7 +88,6 @@ microshop/
 ├── scripts/
 ├── compose.yaml
 ├── compose.integration.yaml
-├── HANDOFF.md
 └── README.md
 ```
 
@@ -152,15 +158,38 @@ Substitua os marcadores sem registrar as credenciais em arquivos versionados.
 
 ## Operações de escrita e CSRF
 
-O Gateway encaminha o cabeçalho `Authorization` para o User Service, mantendo a autenticação Basic. Operações de escrita continuam protegidas por CSRF.
+Cada microsserviço com escrita protegida possui seu próprio cookie e token CSRF:
+
+- User Service: `GET /api/csrf`.
+- Product Service: `GET /api/products/csrf` pelo Gateway.
 
 Para usar `POST`, `PUT`, `PATCH` ou `DELETE`:
 
-1. Faça uma chamada autenticada para `GET /api/csrf`.
-2. Mantenha o cookie de sessão recebido.
-3. Envie o token no cabeçalho indicado pela resposta, normalmente `X-CSRF-TOKEN`.
+1. Autentique a requisição com Basic Auth.
+2. Faça uma chamada autenticada ao endpoint CSRF correspondente ao serviço.
+3. Mantenha o cookie de sessão recebido.
+4. Envie o token no cabeçalho indicado pela resposta.
 
 Não desative autenticação, autorização ou CSRF para facilitar testes.
+
+## Integração Docker
+
+A stack principal pode ser iniciada com:
+
+```powershell
+docker compose up --build -d
+docker compose ps
+```
+
+O MySQL e o User Service não são publicados diretamente no host. O Gateway publica em `http://localhost:8080`, enquanto o Product Service permanece acessível apenas na rede interna em `8082`.
+
+Para validar a integração em banco e credenciais isolados:
+
+```powershell
+.\scripts\test-gateway.ps1
+```
+
+O script cria uma stack temporária com credenciais aleatórias, verifica autenticação e CSRF, testa o CRUD de produtos, confirma persistência do usuário após recriar os containers e executa os testes Maven do API Gateway.
 
 ## Persistência local do MySQL
 
@@ -182,13 +211,14 @@ Não use `docker compose down -v` se quiser preservar o banco.
 
 ## Próximas etapas
 
-1. Integrar o `product-service` ao Docker Compose e ao API Gateway.
-2. Implementar carrinho e pedidos.
-3. Validar estoque, pagamentos e transições de estado do pedido.
-4. Garantir consistência transacional em operações concorrentes.
-5. Avaliar migrações Flyway para o MySQL.
-6. Documentar os endpoints com OpenAPI/Swagger UI.
-7. Avaliar healthchecks para todos os microsserviços.
+1. Implementar carrinho com adicionar, consultar, alterar quantidade e remover produtos.
+2. Implementar controle de estoque e impedir quantidade negativa.
+3. Impedir vendas acima da quantidade disponível.
+4. Implementar pedidos com itens e totais.
+5. Avaliar estados do pedido e transições válidas.
+6. Garantir consistência transacional entre pedidos e estoque em concorrência.
+7. Avaliar migrações Flyway para o MySQL.
+8. Documentar os endpoints com OpenAPI/Swagger UI.
 
 ## Segurança e arquivos sensíveis
 
