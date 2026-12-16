@@ -4,6 +4,7 @@ import com.doug.microshop.product.application.exception.ProductNotFoundException
 import com.doug.microshop.product.application.port.out.ProductRepository;
 import com.doug.microshop.product.domain.Product;
 import org.springframework.stereotype.Service;
+import com.doug.microshop.product.application.exception.ProductConflictException;
 
 import java.math.BigDecimal;
 
@@ -23,7 +24,7 @@ public class UpdateProduct {
             String category,
             int quantityAvailable
     ) {
-        productRepository.findById(id)
+        Product existingProduct = productRepository.findById(id)
                 .orElseThrow(() -> new ProductNotFoundException(id));
 
         Product product = new Product(
@@ -34,6 +35,11 @@ public class UpdateProduct {
                 category,
                 quantityAvailable
         );
+
+        if (!existingProduct.getName().equalsIgnoreCase(product.getName())
+                && productRepository.existsByNameIgnoreCase(product.getName())) {
+            throw new ProductConflictException(product.getName());
+        }
 
         return productRepository.update(product);
     }

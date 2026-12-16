@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.mockito.ArgumentCaptor;
+import com.doug.microshop.product.application.exception.ProductConflictException;
 
 public class UpdateProductTest {
 
@@ -105,6 +106,42 @@ public class UpdateProductTest {
                         99L,
                         "Notebook",
                         "Descrição",
+                        new BigDecimal("3500.00"),
+                        "Informática",
+                        10
+                )
+        );
+
+        Mockito.verify(repository, Mockito.never())
+                .update(Mockito.any());
+    }
+
+    @Test
+    void rejectsNameAlreadyUsedByAnotherProduct() {
+        ProductRepository repository =
+                Mockito.mock(ProductRepository.class);
+
+        Mockito.when(repository.findById(1L))
+                .thenReturn(Optional.of(new Product(
+                        1L,
+                        "Notebook",
+                        "Descrição antiga",
+                        new BigDecimal("3000.00"),
+                        "Informática",
+                        5
+                )));
+
+        Mockito.when(repository.existsByNameIgnoreCase("MOUSE"))
+                .thenReturn(true);
+
+        UpdateProduct useCase = new UpdateProduct(repository);
+
+        Assertions.assertThrows(
+                ProductConflictException.class,
+                () -> useCase.execute(
+                        1L,
+                        "MOUSE",
+                        "Descrição nova",
                         new BigDecimal("3500.00"),
                         "Informática",
                         10

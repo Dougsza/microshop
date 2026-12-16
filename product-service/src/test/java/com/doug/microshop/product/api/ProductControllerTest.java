@@ -432,4 +432,36 @@ public class ProductControllerTest {
                 .andExpect(jsonPath("$.message").exists())
                 .andExpect(jsonPath("$.path").value("/api/products"));
     }
+
+    @Test
+    @WithMockUser
+    void returnsConflictWhenUpdatingProductToAnExistingName() throws Exception {
+        Mockito.when(updateProduct.execute(
+                1L,
+                "Notebook",
+                "Descrição",
+                new BigDecimal("3500.00"),
+                "Informática",
+                10
+        )).thenThrow(new ProductConflictException("Notebook"));
+
+        mockMvc.perform(put("/api/products/1")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                    {
+                      "name": "Notebook",
+                      "description": "Descrição",
+                      "price": 3500.00,
+                      "category": "Informática",
+                      "quantityAvailable": 10
+                    }
+                    """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.error").value("Conflict"))
+                .andExpect(jsonPath("$.message")
+                        .value("Já existe um produto com o nome: Notebook"))
+                .andExpect(jsonPath("$.path").value("/api/products/1"));
+    }
 }

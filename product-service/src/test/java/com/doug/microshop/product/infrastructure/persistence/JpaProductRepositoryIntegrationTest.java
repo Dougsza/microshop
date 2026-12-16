@@ -110,4 +110,26 @@ class JpaProductRepositoryIntegrationTest {
                 () -> assertEquals(true, page.last())
         );
     }
+
+    @Test
+    void findsProductByNameIgnoringCase() {
+        productRepository.save(new Product(
+                "Notebook",
+                "Notebook para trabalho",
+                new BigDecimal("3500.00"),
+                "Informática",
+                10
+        ));
+
+        Assertions.assertTrue(
+                productRepository.existsByNameIgnoreCase("NOTEBOOK")
+        );
+    }
+
+    @Test
+    void returnsFalseWhenProductNameDoesNotExist() {
+        Assertions.assertFalse(
+                productRepository.existsByNameIgnoreCase("Produto inexistente")
+        );
+    }
 }
